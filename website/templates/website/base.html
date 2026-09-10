@@ -70,9 +70,30 @@
         max-width: 1280px;
         margin: 0 auto;
         min-height: 433px;
-        padding: 28px 24px 38px;
+        padding: 28px 16px 38px;
         display: flex;
         align-items: center;
+      }
+
+      @media (min-width: 640px) {
+        .page-hero__container {
+          padding-left: 24px;
+          padding-right: 24px;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .page-hero__container {
+          padding-left: 40px;
+          padding-right: 40px;
+        }
+      }
+
+      @media (min-width: 1280px) {
+        .page-hero__container {
+          padding-left: 64px;
+          padding-right: 64px;
+        }
       }
 
       .page-hero__container--centered {
@@ -355,6 +376,9 @@
         overflow: hidden;
         border-radius: 12px;
         background: #ffffff;
+        color: inherit;
+        text-decoration: none;
+        cursor: pointer;
         box-shadow:
           0 10px 15px -3px rgba(0, 0, 0, 0.1),
           0 4px 6px -4px rgba(0, 0, 0, 0.1);
@@ -604,7 +628,28 @@
       .page-card-grid__container {
         max-width: 1280px;
         margin: 0 auto;
-        padding: 0 24px;
+        padding: 0 16px;
+      }
+
+      @media (min-width: 640px) {
+        .page-card-grid__container {
+          padding-left: 24px;
+          padding-right: 24px;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .page-card-grid__container {
+          padding-left: 40px;
+          padding-right: 40px;
+        }
+      }
+
+      @media (min-width: 1280px) {
+        .page-card-grid__container {
+          padding-left: 64px;
+          padding-right: 64px;
+        }
       }
 
       .page-card-grid__heading {
@@ -813,7 +858,28 @@
         z-index: 1;
         max-width: 1280px;
         margin: 0 auto;
-        padding: 0 24px;
+        padding: 0 16px;
+      }
+
+      @media (min-width: 640px) {
+        .page-cta__container {
+          padding-left: 24px;
+          padding-right: 24px;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .page-cta__container {
+          padding-left: 40px;
+          padding-right: 40px;
+        }
+      }
+
+      @media (min-width: 1280px) {
+        .page-cta__container {
+          padding-left: 64px;
+          padding-right: 64px;
+        }
       }
 
       .page-cta__content {
@@ -901,7 +967,28 @@
         z-index: 1;
         max-width: 1280px;
         margin: 0 auto;
-        padding: 0 24px;
+        padding: 0 16px;
+      }
+
+      @media (min-width: 640px) {
+        .contact-section__container {
+          padding-left: 24px;
+          padding-right: 24px;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .contact-section__container {
+          padding-left: 40px;
+          padding-right: 40px;
+        }
+      }
+
+      @media (min-width: 1280px) {
+        .contact-section__container {
+          padding-left: 64px;
+          padding-right: 64px;
+        }
       }
 
       .contact-section__stack {
@@ -1959,17 +2046,15 @@
               <li><a href="#" class="site-footer__link">Download Brochure</a></li>
               <li><a href="https://wa.me/919717333206" target="_blank" rel="noopener noreferrer" class="site-footer__link">WhatsApp Us</a></li>
             </ul>
+            {% if site_settings.social_links %}
             <div class="site-footer__socials">
-              <a href="#" class="site-footer__social" aria-label="Instagram">
-                <i data-lucide="instagram" aria-hidden="true"></i>
+              {% for name, url, icon in site_settings.social_links %}
+              <a href="{{ url }}" target="_blank" rel="noopener noreferrer" class="site-footer__social" aria-label="{{ name }}">
+                <i data-lucide="{{ icon }}" aria-hidden="true"></i>
               </a>
-              <a href="#" class="site-footer__social" aria-label="Facebook">
-                <i data-lucide="facebook" aria-hidden="true"></i>
-              </a>
-              <a href="#" class="site-footer__social" aria-label="LinkedIn">
-                <i data-lucide="linkedin" aria-hidden="true"></i>
-              </a>
+              {% endfor %}
             </div>
+            {% endif %}
           </div>
 
         </div>

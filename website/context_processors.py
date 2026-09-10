@@ -1,2 +1,5 @@
+from .models import SiteSettings
+
+
 def site_context(request):
-    return {}
+    return {"site_settings": SiteSettings.load()}

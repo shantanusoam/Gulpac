@@ -1,5 +1,7 @@
 from django import forms
 from django.contrib import admin
+from django.shortcuts import redirect
+from django.urls import reverse
 
 from .admin_mixins import PageSectionAdminMixin
 from .admin_widgets import RichTextEditorWidget, StringListField
@@ -15,6 +17,7 @@ from .models import (
     Machine,
     MissionVisionSection,
     ProductCategory,
+    SiteSettings,
     Testimonial,
 )
 
@@ -232,6 +235,28 @@ class TestimonialAdmin(admin.ModelAdmin):
     list_display = ("name", "company", "rating", "order")
     search_fields = ("name", "company", "quote")
     ordering = ("order",)
+
+
+@admin.register(SiteSettings)
+class SiteSettingsAdmin(admin.ModelAdmin):
+    """Singleton settings page — always edits the one Site Settings row."""
+
+    fieldsets = (
+        ("Social links", {
+            "fields": ("instagram_url", "facebook_url", "linkedin_url", "youtube_url"),
+            "description": "Leave a field blank to hide that icon in the footer.",
+        }),
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        settings_obj = SiteSettings.load()
+        return redirect(reverse("admin:website_sitesettings_change", args=[settings_obj.pk]))
 
 
 @admin.register(ContactInquiry)

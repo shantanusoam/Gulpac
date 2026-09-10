@@ -24,7 +24,7 @@
 
       <div class="machines-grid solutions-grid">
         {% for machine in machines %}
-        <article class="machine-card{% if animate_cards %} solutions-card-animate{% endif %}">
+        <a href="{% url 'solution_detail' machine.slug %}" class="machine-card{% if animate_cards %} solutions-card-animate{% endif %}">
           <div class="machine-card__media">
             <img
               src="{{ machine.image_url }}"
@@ -44,9 +44,9 @@
               </li>
               {% endfor %}
             </ul>
-            <a href="{% url 'solution_detail' machine.slug %}" class="machine-card__cta">View Details</a>
+            <span class="machine-card__cta">View Details</span>
           </div>
-        </article>
+        </a>
         {% empty %}
         <div class="col-span-full py-16 text-center text-[#4a5565]">
           {% if show_filters %}

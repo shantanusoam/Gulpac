@@ -415,6 +415,45 @@ class Testimonial(models.Model):
     def __str__(self):
         return f"{self.name} ({self.company})"
 
+class SiteSettings(models.Model):
+    """Site-wide settings such as social links, shown in the footer on every page."""
+
+    instagram_url = models.URLField(blank=True, default="", help_text="Leave blank to hide this icon.")
+    facebook_url = models.URLField(blank=True, default="", help_text="Leave blank to hide this icon.")
+    linkedin_url = models.URLField(blank=True, default="", help_text="Leave blank to hide this icon.")
+    youtube_url = models.URLField(blank=True, default="", help_text="Leave blank to hide this icon.")
+
+    class Meta:
+        verbose_name = "Site Settings"
+        verbose_name_plural = "Site Settings"
+
+    def __str__(self):
+        return "Site Settings"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        pass
+
+    @classmethod
+    def load(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    @property
+    def social_links(self):
+        """Ordered (name, url, lucide icon) tuples for configured social icons only."""
+        candidates = (
+            ("Instagram", self.instagram_url, "instagram"),
+            ("Facebook", self.facebook_url, "facebook"),
+            ("LinkedIn", self.linkedin_url, "linkedin"),
+            ("YouTube", self.youtube_url, "youtube"),
+        )
+        return [(name, url, icon) for name, url, icon in candidates if url]
+
+
 class ContactInquiry(models.Model):
     name = models.CharField(max_length=150)
     email = models.EmailField()
