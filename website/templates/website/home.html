@@ -869,8 +869,8 @@
 
       .about-image-2 {
         display: block;
-        left: 862px;
-        right: auto;
+        left: auto;
+        right: 0;
         bottom: auto;
         top: 178px;
         width: 370px;
@@ -1477,6 +1477,13 @@
       );
     }
 
+    @media (min-width: 1280px) {
+      .cta-banner {
+        display: flex;
+        align-items: stretch;
+      }
+    }
+
     .cta-banner__image {
       position: relative;
       width: 100%;
@@ -1486,11 +1493,10 @@
 
     @media (min-width: 1280px) {
       .cta-banner__image {
-        position: absolute;
-        left: 0;
-        top: 0;
+        position: relative;
+        flex: 0 0 592px;
         width: 592px;
-        height: 600px;
+        height: auto;
       }
     }
 
@@ -1518,10 +1524,10 @@
 
     @media (min-width: 1280px) {
       .cta-banner__content {
-        position: absolute;
-        left: 640px;
-        top: 37.55px;
-        width: 592px;
+        position: relative;
+        flex: 1 1 auto;
+        min-width: 0;
+        width: auto;
         padding: 48px 48px 0;
       }
     }
