@@ -3,14 +3,27 @@ from html import unescape
 
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import strip_tags
-from django.utils.text import slugify
+from django.utils.text import Truncator, slugify
 
 from .video import resolve_video_embed_url
 
 
 def _plain_text(value: str) -> str:
     return unescape(strip_tags(value or "")).strip()
+
+
+def _unique_slug(model, source: str, *, pk=None, fallback: str = "item") -> str:
+    """Slugify ``source`` and add a numeric suffix until the slug is free."""
+    base = slugify(source)[:200] or fallback
+    candidate = base
+    counter = 2
+    while model.objects.filter(slug=candidate).exclude(pk=pk).exists():
+        suffix = f"-{counter}"
+        candidate = f"{base[: 200 - len(suffix)]}{suffix}"
+        counter += 1
+    return candidate
 
 
 class Category(models.TextChoices):
@@ -48,6 +61,7 @@ class PageKey(models.TextChoices):
     ABOUT = "about", "About"
     INDUSTRIES = "industries", "Industries"
     CONTACT = "contact", "Contact"
+    BLOG = "blog", "Blog"
 
 
 class HeroSection(models.Model):
@@ -415,6 +429,34 @@ class Testimonial(models.Model):
     def __str__(self):
         return f"{self.name} ({self.company})"
 
+class ClientLogo(models.Model):
+    """A brand logo in the home page "Esteemed Clients" marquee."""
+
+    name = models.CharField(
+        max_length=150,
+        help_text="Client or brand name. Used as the logo's alt text for screen readers and SEO.",
+    )
+    logo = models.ImageField(
+        upload_to="clients/",
+        help_text="Transparent PNG works best. Displayed inside a 200×130 card, scaled to fit.",
+    )
+    order = models.IntegerField(
+        default=0,
+        help_text="Lower numbers appear first. Logos are split evenly across the two scrolling rows in this order.",
+    )
+    is_active = models.BooleanField(
+        default=True,
+        help_text="Uncheck to hide this logo without deleting it.",
+    )
+
+    class Meta:
+        ordering = ["order", "name"]
+        verbose_name = "Client logo"
+        verbose_name_plural = "Client logos"
+
+    def __str__(self):
+        return self.name
+
 class SiteSettings(models.Model):
     """Site-wide settings such as social links, shown in the footer on every page."""
 
@@ -452,6 +494,228 @@ class SiteSettings(models.Model):
             ("YouTube", self.youtube_url, "youtube"),
         )
         return [(name, url, icon) for name, url, icon in candidates if url]
+
+
+class BlogCategory(models.Model):
+    """A topic bucket for blog posts, used by the filter pills on /blog/."""
+
+    name = models.CharField(max_length=120, unique=True)
+    slug = models.SlugField(
+        max_length=140,
+        unique=True,
+        blank=True,
+        help_text="Leave blank to generate from the name. Used in the ?category= filter.",
+    )
+    description = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        help_text="Optional one-liner shown when this category is the active filter.",
+    )
+    order = models.IntegerField(default=0, help_text="Lower numbers appear first in the filter bar.")
+    is_active = models.BooleanField(default=True, help_text="Uncheck to hide the filter pill.")
+
+    class Meta:
+        ordering = ["order", "name"]
+        verbose_name = "Blog category"
+        verbose_name_plural = "Blog categories"
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = _unique_slug(BlogCategory, self.name, pk=self.pk, fallback="category")
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        return f"{reverse('blog')}?category={self.slug}"
+
+    def __str__(self):
+        return self.name
+
+
+class BlogTag(models.Model):
+    """A free-form keyword attached to posts; also drives the ?tag= filter."""
+
+    name = models.CharField(max_length=60, unique=True)
+    slug = models.SlugField(max_length=80, unique=True, blank=True, help_text="Leave blank to generate from the name.")
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "Blog tag"
+        verbose_name_plural = "Blog tags"
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = _unique_slug(BlogTag, self.name, pk=self.pk, fallback="tag")
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        return f"{reverse('blog')}?tag={self.slug}"
+
+    def __str__(self):
+        return self.name
+
+
+class BlogAuthor(models.Model):
+    """Byline shown on the post card and in the author box on the detail page."""
+
+    name = models.CharField(max_length=150)
+    role = models.CharField(
+        max_length=150,
+        blank=True,
+        default="",
+        help_text="Job title shown under the name, e.g. “Head of Engineering”.",
+    )
+    bio = models.TextField(blank=True, default="", help_text="Short paragraph for the author box.")
+    photo = models.ImageField(
+        upload_to="blog/authors/",
+        blank=True,
+        null=True,
+        help_text="Square image works best. Falls back to the author's initials.",
+    )
+    linkedin_url = models.URLField(blank=True, default="", help_text="Leave blank to hide the LinkedIn link.")
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "Blog author"
+        verbose_name_plural = "Blog authors"
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def initials(self):
+        parts = [part for part in self.name.split() if part]
+        return "".join(part[0].upper() for part in parts[:2]) or "G"
+
+
+class BlogPostQuerySet(models.QuerySet):
+    def published(self):
+        """Posts that are marked published and whose publish date has arrived."""
+        return self.filter(
+            status=BlogPost.Status.PUBLISHED,
+            published_at__lte=timezone.now(),
+        )
+
+    def with_related(self):
+        return self.select_related("category", "author").prefetch_related("tags")
+
+
+class BlogPost(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        PUBLISHED = "published", "Published"
+
+    title = models.CharField(max_length=220)
+    slug = models.SlugField(
+        max_length=240,
+        unique=True,
+        blank=True,
+        help_text="Leave blank to generate from the title. Changing it changes the public URL.",
+    )
+    category = models.ForeignKey(
+        BlogCategory,
+        related_name="posts",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    author = models.ForeignKey(
+        BlogAuthor,
+        related_name="posts",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    tags = models.ManyToManyField(BlogTag, related_name="posts", blank=True)
+    excerpt = models.TextField(
+        max_length=400,
+        blank=True,
+        default="",
+        help_text="Short summary for the card and link previews. Left blank, it is taken from the content.",
+    )
+    content = models.TextField(
+        blank=True,
+        default="",
+        help_text="Supports HTML entered through the TinyMCE admin editor.",
+    )
+    cover_image = models.ImageField(
+        upload_to="blog/covers/",
+        blank=True,
+        null=True,
+        help_text="Shown on the card and at the top of the post. 1600×900 works best.",
+    )
+    cover_image_alt = models.CharField(
+        max_length=200,
+        blank=True,
+        default="",
+        help_text="Describes the image for screen readers. Defaults to the post title.",
+    )
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
+    published_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="Set automatically when you publish. A future date keeps the post hidden until then.",
+    )
+    is_featured = models.BooleanField(
+        default=False,
+        help_text="Show this post in the large highlight card at the top of the blog page.",
+    )
+    meta_title = models.CharField(max_length=200, blank=True, default="")
+    meta_description = models.TextField(blank=True, default="")
+    view_count = models.PositiveIntegerField(default=0, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    objects = BlogPostQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-published_at", "-created_at"]
+        verbose_name = "Blog post"
+        verbose_name_plural = "Blog posts"
+        indexes = [models.Index(fields=["status", "-published_at"], name="blogpost_status_pubdate_idx")]
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = _unique_slug(BlogPost, self.title, pk=self.pk, fallback="post")
+        # Reason: editors flip Status to Published without touching the date field.
+        if self.status == self.Status.PUBLISHED and not self.published_at:
+            self.published_at = timezone.now()
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        return reverse("blog_detail", kwargs={"slug": self.slug})
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def is_published(self):
+        return self.status == self.Status.PUBLISHED and bool(self.published_at) and self.published_at <= timezone.now()
+
+    @property
+    def content_plain(self):
+        return _plain_text(self.content)
+
+    @property
+    def excerpt_text(self):
+        """Card/preview summary — the editor's excerpt, else the start of the content."""
+        if self.excerpt:
+            return self.excerpt
+        return Truncator(self.content_plain).chars(190)
+
+    @property
+    def reading_minutes(self):
+        words = len(self.content_plain.split())
+        return max(1, round(words / 200)) if words else 1
+
+    @property
+    def cover_image_url(self):
+        return self.cover_image.url if self.cover_image else ""
+
+    @property
+    def cover_alt_text(self):
+        return self.cover_image_alt or self.title
 
 
 class ContactInquiry(models.Model):

@@ -1,0 +1,20 @@
+{% extends "seo/base.html" %}
+{% block page_title %}{% if instance %}Edit page meta{% else %}Add page meta{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if instance %}Edit{% else %}Add{% endif %} page meta</h1>
+<p class="lede">Aim for a title under 60 characters and a description of 120&ndash;155 characters.</p>
+
+<form class="panel-form card" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% for field in form %}
+    <p>
+      {{ field.label_tag }}{{ field }}
+      {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+      {{ field.errors }}
+    </p>
+  {% endfor %}
+  <button class="btn" type="submit">Save</button>
+  <a class="btn ghost" href="{% url 'seo:page_meta_list' %}">Cancel</a>
+</form>
+{% endblock %}

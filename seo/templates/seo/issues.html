@@ -1,0 +1,46 @@
+{% extends "seo/base.html" %}
+{% block page_title %}404s &amp; issues{% endblock %}
+{% block content %}
+<h1>404s &amp; crawl issues</h1>
+<p class="lede">Recorded automatically whenever a visitor or crawler hits a missing page. Fix one by adding a redirect.</p>
+
+{% if unresolved_count %}
+<form class="inline-form" method="post" style="margin-bottom:16px">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="resolve_all">
+  <button class="btn secondary" type="submit">Mark all {{ unresolved_count }} as resolved</button>
+</form>
+{% endif %}
+
+<div class="card">
+  <table>
+    <thead>
+      <tr><th>Path</th><th>Type</th><th>Hits</th><th>Referrer</th><th>Last seen</th><th>Status</th><th style="width:200px">Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for issue in issues %}
+        <tr>
+          <td><code>{{ issue.path }}</code></td>
+          <td>{{ issue.issue_type }}</td>
+          <td>{{ issue.occurrences }}</td>
+          <td style="max-width:220px;overflow-wrap:anywhere">{{ issue.referrer|default:"—"|truncatechars:60 }}</td>
+          <td>{{ issue.last_seen_at }}</td>
+          <td>{% if issue.resolved %}<span class="pill ok">Resolved</span>{% else %}<span class="pill bad">Open</span>{% endif %}</td>
+          <td>
+            <a class="btn secondary" href="{% url 'seo:redirect_new' %}">Add redirect</a>
+            {% if not issue.resolved %}
+              <form class="inline-form" method="post">
+                {% csrf_token %}
+                <input type="hidden" name="issue_id" value="{{ issue.pk }}">
+                <button class="btn ghost" type="submit">Resolve</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty">No issues logged. Nothing is 404ing.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{# One post card. Expects `post`; optional `animate` adds the GSAP hook class. #}
+<a href="{{ post.get_absolute_url }}"
+   class="blog-card{% if animate %} blog-card-animate{% endif %}">
+    <div class="blog-card__media">
+        {% if post.cover_image_url %}
+            <img src="{{ post.cover_image_url }}"
+                 alt="{{ post.cover_alt_text }}"
+                 class="blog-card__image"
+                 width="640"
+                 height="416"
+                 loading="lazy">
+        {% else %}
+            <div class="blog-card__placeholder" aria-hidden="true">Glupac</div>
+        {% endif %}
+        {% if post.category %}
+            <span class="blog-card__chip">{{ post.category.name }}</span>
+        {% endif %}
+    </div>
+    <div class="blog-card__body">
+        <h3 class="blog-card__title">{{ post.title }}</h3>
+        <p class="blog-card__excerpt">{{ post.excerpt_text }}</p>
+        <div class="blog-card__meta">
+            {% if post.author %}
+                <span class="blog-avatar" aria-hidden="true">
+                    {% if post.author.photo %}
+                        <img src="{{ post.author.photo.url }}"
+                             alt=""
+                             width="32"
+                             height="32"
+                             loading="lazy">
+                    {% else %}
+                        {{ post.author.initials }}
+                    {% endif %}
+                </span>
+                <span>{{ post.author.name }}</span>
+                <span class="blog-card__meta-dot" aria-hidden="true">•</span>
+            {% endif %}
+            <time datetime="{{ post.published_at|default:post.created_at|date:'c' }}">
+                {{ post.published_at|default:post.created_at|date:"j M Y" }}
+            </time>
+            <span class="blog-card__meta-dot" aria-hidden="true">•</span>
+            <span>{{ post.reading_minutes }} min read</span>
+        </div>
+    </div>
+</a>

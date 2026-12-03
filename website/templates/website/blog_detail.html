@@ -1,0 +1,276 @@
+{% extends "website/base.html" %}
+{% load static %}
+{% block title %}{{ post.meta_title|default:post.title }} — Glupac Blog{% endblock %}
+{% block meta_description %}
+    <meta name="description"
+          content="{{ post.meta_description|default:post.excerpt_text|striptags|truncatechars:160 }}">
+{% endblock %}
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'css/blog.css' %}">
+    {# Article structured data. Social preview images stay editable per path in the SEO panel. #}
+    <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "{{ post.title|escapejs }}",
+    "description": "{{ post.meta_description|default:post.excerpt_text|striptags|escapejs }}",
+    "url": "{{ request.scheme }}://{{ request.get_host }}{{ post.get_absolute_url }}",
+    "mainEntityOfPage": "{{ request.scheme }}://{{ request.get_host }}{{ post.get_absolute_url }}",
+    {% if post.cover_image_url %}"image": "{{ request.scheme }}://{{ request.get_host }}{{ post.cover_image_url }}",{% endif %}
+    {% if post.published_at %}"datePublished": "{{ post.published_at|date:'c' }}",{% endif %}
+    "dateModified": "{{ post.updated_at|date:'c' }}",
+    {% if post.author %}"author": {"@type": "Person", "name": "{{ post.author.name|escapejs }}"},{% endif %}
+    {% if post.category %}"articleSection": "{{ post.category.name|escapejs }}",{% endif %}
+    "publisher": {
+      "@type": "Organization",
+      "name": "{{ seo_global_settings.organization_name|default:'Glupac'|escapejs }}"
+    }
+  }
+    </script>
+{% endblock %}
+{% block content %}
+    <article class="blog-article">
+        <div class="blog-container">
+            <div class="blog-article__inner">
+                <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+                    <a href="{% url 'home' %}">Home</a>
+                    <span class="blog-breadcrumb__sep" aria-hidden="true">/</span>
+                    <a href="{% url 'blog' %}">Blog</a>
+                    {% if post.category %}
+                        <span class="blog-breadcrumb__sep" aria-hidden="true">/</span>
+                        <a href="{% url 'blog' %}?category={{ post.category.slug }}">{{ post.category.name }}</a>
+                    {% endif %}
+                    <span class="blog-breadcrumb__sep" aria-hidden="true">/</span>
+                    <span class="blog-breadcrumb__current">{{ post.title|truncatechars:48 }}</span>
+                </nav>
+                {% if not post.is_published %}
+                    <p class="blog-draft-notice">
+                        <i data-lucide="eye-off" aria-hidden="true"></i>
+                        {% if post.status == "published" and post.published_at %}
+                            Scheduled for {{ post.published_at|date:"j M Y, H:i" }} — only staff can see this page until then.
+                        {% else %}
+                            This post is a draft. Only signed-in staff can see this page.
+                        {% endif %}
+                    </p>
+                {% endif %}
+                <header>
+                    {% if post.category %}
+                        <a href="{% url 'blog' %}?category={{ post.category.slug }}"
+                           class="blog-article__chip">{{ post.category.name }}</a>
+                    {% endif %}
+                    <h1 class="blog-article__title">{{ post.title }}</h1>
+                    {% if post.excerpt %}
+                        <p class="blog-article__standfirst">{{ post.excerpt }}</p>
+                    {% endif %}
+                    <div class="blog-article__meta">
+                        {% if post.author %}
+                            <span class="blog-avatar" aria-hidden="true">
+                                {% if post.author.photo %}
+                                    <img src="{{ post.author.photo.url }}" alt="" width="32" height="32">
+                                {% else %}
+                                    {{ post.author.initials }}
+                                {% endif %}
+                            </span>
+                            <span class="blog-article__meta-name">{{ post.author.name }}</span>
+                            <span class="blog-card__meta-dot" aria-hidden="true">•</span>
+                        {% endif %}
+                        <time datetime="{{ post.published_at|default:post.created_at|date:'c' }}">
+                            {{ post.published_at|default:post.created_at|date:"j F Y" }}
+                        </time>
+                        <span class="blog-card__meta-dot" aria-hidden="true">•</span>
+                        <span>{{ post.reading_minutes }} min read</span>
+                    </div>
+                </header>
+                {% if post.cover_image_url %}
+                    <figure class="blog-article__cover">
+                        <img src="{{ post.cover_image_url }}"
+                             alt="{{ post.cover_alt_text }}"
+                             width="1600"
+                             height="900">
+                    </figure>
+                {% endif %}
+                <div class="blog-prose">{{ post.content|safe }}</div>
+                {% if post.tags.all %}
+                    <div class="blog-tags">
+                        <span class="blog-tags__label">Tags</span>
+                        {% for tag in post.tags.all %}
+                            <a href="{% url 'blog' %}?tag={{ tag.slug }}" class="blog-tag">#{{ tag.name }}</a>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                <div class="blog-share" data-blog-share>
+                    <span class="blog-share__label">Share</span>
+                    <a class="blog-share__btn"
+                       href="https://www.linkedin.com/sharing/share-offsite/?url={{ request.build_absolute_uri|urlencode:'' }}"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        <i data-lucide="linkedin" aria-hidden="true"></i>
+                        LinkedIn
+                    </a>
+                    <a class="blog-share__btn"
+                       href="https://wa.me/?text={{ post.title|urlencode:'' }}%20{{ request.build_absolute_uri|urlencode:'' }}"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        <i data-lucide="message-circle" aria-hidden="true"></i>
+                        WhatsApp
+                    </a>
+                    <a class="blog-share__btn"
+                       href="mailto:?subject={{ post.title|urlencode:'' }}&amp;body={{ request.build_absolute_uri|urlencode:'' }}">
+                        <i data-lucide="mail" aria-hidden="true"></i>
+                        Email
+                    </a>
+                    <button class="blog-share__btn"
+                            type="button"
+                            data-copy-link="{{ request.build_absolute_uri }}">
+                        <i data-lucide="link" aria-hidden="true"></i>
+                        <span data-copy-label>Copy link</span>
+                    </button>
+                </div>
+                {% if post.author and post.author.bio %}
+                    <aside class="blog-author-box">
+                        <span class="blog-avatar blog-avatar--lg" aria-hidden="true">
+                            {% if post.author.photo %}
+                                <img src="{{ post.author.photo.url }}" alt="" width="56" height="56">
+                            {% else %}
+                                {{ post.author.initials }}
+                            {% endif %}
+                        </span>
+                        <div>
+                            <p class="blog-author-box__name">{{ post.author.name }}</p>
+                            {% if post.author.role %}<p class="blog-author-box__role">{{ post.author.role }}</p>{% endif %}
+                            <p class="blog-author-box__bio">{{ post.author.bio }}</p>
+                            {% if post.author.linkedin_url %}
+                                <a href="{{ post.author.linkedin_url }}"
+                                   class="blog-author-box__link"
+                                   target="_blank"
+                                   rel="noopener noreferrer">
+                                    <i data-lucide="linkedin" aria-hidden="true"></i>
+                                    Connect on LinkedIn
+                                </a>
+                            {% endif %}
+                        </div>
+                    </aside>
+                {% endif %}
+                {% if previous_post or next_post %}
+                    <nav class="blog-adjacent" aria-label="More posts">
+                        {% if previous_post %}
+                            <a href="{{ previous_post.get_absolute_url }}"
+                               class="blog-adjacent__link"
+                               rel="prev">
+                                <span class="blog-adjacent__kicker">
+                                    <i data-lucide="arrow-left" aria-hidden="true"></i>
+                                    Previous
+                                </span>
+                                <span class="blog-adjacent__title">{{ previous_post.title }}</span>
+                            </a>
+                        {% endif %}
+                        {% if next_post %}
+                            <a href="{{ next_post.get_absolute_url }}"
+                               class="blog-adjacent__link blog-adjacent__link--next"
+                               rel="next">
+                                <span class="blog-adjacent__kicker">
+                                    Next
+                                    <i data-lucide="arrow-right" aria-hidden="true"></i>
+                                </span>
+                                <span class="blog-adjacent__title">{{ next_post.title }}</span>
+                            </a>
+                        {% endif %}
+                    </nav>
+                {% endif %}
+            </div>
+        </div>
+        {% if related_posts %}
+            <section class="blog-related">
+                <div class="blog-container">
+                    <header class="blog-related__header">
+                        <h2 class="blog-section-title">
+                            <span class="blog-section-title__prefix">Keep</span><span class="blog-section-title__accent">Reading</span>
+                        </h2>
+                        <p class="blog-section-subtitle">More from the Glupac engineering desk.</p>
+                    </header>
+                    {% include "website/components/blog_grid_section.html" with posts=related_posts animate=True %}
+                </div>
+            </section>
+        {% endif %}
+    </article>
+    {% include "website/components/cta_section.html" with cta_section=cta_section %}
+{% endblock %}
+{% block scripts %}
+    <script>
+    // Copy-link button: swap the label for a moment, then restore it.
+    document.addEventListener("click", function(event) {
+      const button = event.target.closest("[data-copy-link]");
+      if (!button) {
+        return;
+      }
+
+      const url = button.getAttribute("data-copy-link");
+      const label = button.querySelector("[data-copy-label]");
+      const original = label ? label.textContent : "";
+
+      function markCopied() {
+        if (!label) return;
+        label.textContent = "Link copied";
+        window.setTimeout(function() {
+          label.textContent = original;
+        }, 2000);
+      }
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(url).then(markCopied).catch(function() {});
+        return;
+      }
+
+      // Fallback for non-secure contexts, e.g. plain-HTTP staging.
+      const field = document.createElement("textarea");
+      field.value = url;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.appendChild(field);
+      field.select();
+      try {
+        document.execCommand("copy");
+        markCopied();
+      } catch (error) {
+        /* Clipboard unavailable — the URL is still in the address bar. */
+      }
+      document.body.removeChild(field);
+    });
+
+    initGulpacAnimations(function(context) {
+      if (!context.gsapAvailable) {
+        return;
+      }
+
+      const animatedTargets = [".blog-article__inner > *", ".blog-card-animate"];
+
+      if (context.reducedMotion) {
+        clearGulpacAnimationProps(animatedTargets);
+        return;
+      }
+
+      gsap.fromTo(".blog-breadcrumb, .blog-article__chip, .blog-article__title, .blog-article__standfirst, .blog-article__meta",
+        { autoAlpha: 0, y: 20 },
+        { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.08, ease: "power3.out" }
+      );
+
+      if (document.querySelector(".blog-article__cover")) {
+        gsap.fromTo(".blog-article__cover",
+          { autoAlpha: 0, y: 28 },
+          { autoAlpha: 1, y: 0, duration: 0.7, ease: "power3.out", delay: 0.15 }
+        );
+      }
+
+      if (document.querySelector(".blog-card-animate")) {
+        gsap.fromTo(".blog-card-animate",
+          { autoAlpha: 0, y: 40 },
+          {
+            autoAlpha: 1, y: 0, duration: 0.65, stagger: 0.08, ease: "power3.out",
+            scrollTrigger: { trigger: ".blog-related", start: "top 85%", once: true },
+          }
+        );
+      }
+    });
+    </script>
+{% endblock %}

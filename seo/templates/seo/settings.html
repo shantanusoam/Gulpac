@@ -1,0 +1,48 @@
+{% extends "seo/base.html" %}
+{% block page_title %}Global &amp; analytics{% endblock %}
+{% block content %}
+<h1>Global SEO, analytics &amp; identity</h1>
+<p class="lede">Site-wide defaults and tracking. Page-specific text lives under <a href="{% url 'seo:page_meta_list' %}">Page meta</a>.</p>
+
+<form class="panel-form" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+
+  <fieldset>
+    <legend>Fallback meta</legend>
+    {% for field in form %}{% if field.name in "default_meta_title,default_meta_description,default_meta_keywords,title_suffix" %}
+      <p>{{ field.label_tag }}{{ field }}{% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}{{ field.errors }}</p>
+    {% endif %}{% endfor %}
+  </fieldset>
+
+  <fieldset>
+    <legend>Identity &amp; social sharing</legend>
+    {% for field in form %}{% if field.name in "organization_name,organization_logo,default_og_image,twitter_handle,theme_color" %}
+      <p>{{ field.label_tag }}{{ field }}{% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}{{ field.errors }}</p>
+    {% endif %}{% endfor %}
+  </fieldset>
+
+  <fieldset>
+    <legend>Business details (used in structured data)</legend>
+    {% for field in form %}{% if field.name in "contact_phone,contact_email,street_address,locality,region,postal_code,country" %}
+      <p>{{ field.label_tag }}{{ field }}{% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}{{ field.errors }}</p>
+    {% endif %}{% endfor %}
+  </fieldset>
+
+  <fieldset>
+    <legend>Verification &amp; analytics</legend>
+    {% for field in form %}{% if field.name in "site_verification_token,bing_verification_token,gtm_id,ga_measurement_id,facebook_pixel_id,header_scripts,footer_scripts" %}
+      <p>{{ field.label_tag }}{{ field }}{% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}{{ field.errors }}</p>
+    {% endif %}{% endfor %}
+  </fieldset>
+
+  <fieldset>
+    <legend>Behaviour</legend>
+    {% for field in form %}{% if field.name in "enable_breadcrumbs,enable_organization_schema,default_canonical_base,redirect_404_to" %}
+      <p>{{ field.label_tag }}{{ field }}{% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}{{ field.errors }}</p>
+    {% endif %}{% endfor %}
+  </fieldset>
+
+  <button class="btn" type="submit">Save settings</button>
+</form>
+{% endblock %}

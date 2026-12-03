@@ -1,0 +1,63 @@
+{% extends "seo/base.html" %}
+{% block page_title %}Page meta{% endblock %}
+{% block content %}
+<h1>Page meta</h1>
+<p class="lede">Title, description and indexing rules per URL. These override the site-wide defaults.</p>
+
+<div class="actions">
+  <a class="btn" href="{% url 'seo:page_meta_new' %}">Add page</a>
+  <a class="btn secondary" href="{% url 'seo:bulk_meta' %}">Bulk upload CSV</a>
+  <a class="btn ghost" href="{% url 'seo:export_meta' %}">Export CSV</a>
+</div>
+
+<form class="panel-form" method="get" style="margin-bottom:16px">
+  <input type="text" name="q" value="{{ query }}" placeholder="Filter by path, e.g. /solutions/">
+</form>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr><th>Path</th><th>Meta title</th><th>Title</th><th>Desc</th><th>Index</th><th style="width:130px">Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+        <tr>
+          <td><code>{{ item.page_path }}</code><br><span class="counter">{{ item.page_label }}</span></td>
+          <td>{{ item.meta_title|default:"—" }}</td>
+          <td><span class="pill {% if item.title_length > 60 or item.title_length == 0 %}bad{% else %}ok{% endif %}">{{ item.title_length }}</span></td>
+          <td><span class="pill {% if item.description_length > 155 or item.description_length < 70 %}bad{% else %}ok{% endif %}">{{ item.description_length }}</span></td>
+          <td>
+            {% if item.noindex %}<span class="pill bad">noindex</span>
+            {% else %}<span class="pill ok">index</span>{% endif %}
+            {% if item.nofollow %}<span class="pill bad">nofollow</span>{% endif %}
+          </td>
+          <td>
+            <a class="btn secondary" href="{% url 'seo:page_meta_edit' item.pk %}">Edit</a>
+            <form class="inline-form" method="post" action="{% url 'seo:page_meta_delete' item.pk %}" onsubmit="return confirm('Remove SEO metadata for {{ item.page_path }}?')">
+              {% csrf_token %}<button class="btn danger" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="empty">No page metadata yet. Add a page, or use Bulk upload.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if uncovered %}
+<div class="card">
+  <h2 style="margin-top:0">Live URLs with no row yet ({{ uncovered|length }})</h2>
+  <table>
+    <tbody>
+      {% for path in uncovered %}
+        <tr>
+          <td><code>{{ path }}</code></td>
+          <td style="width:140px"><a class="btn secondary" href="{% url 'seo:page_meta_new' %}?path={{ path|urlencode }}">Add meta</a></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

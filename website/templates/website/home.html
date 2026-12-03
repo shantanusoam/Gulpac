@@ -314,6 +314,23 @@
           </header>
 
           <div class="clients-marquee testimonials-brand-marquee clients-marquee-animate">
+            {% if client_logo_rows %}
+            {# Admin-managed logos (Django admin → Website → Client logos). #}
+            {% for row in client_logo_rows %}
+            <div class="brand-marquee-row{% if not forloop.first %} brand-marquee-row--reverse mt-4{% endif %}">
+              <div class="brand-marquee-track">
+                {% for logo in row %}
+                <div class="brand-logo-card"><img src="{{ logo.logo.url }}" alt="{{ logo.name }}" class="brand-logo-image"></div>
+                {% endfor %}
+                {# Exact duplicate: the marquee keyframe scrolls to -50%, so both halves must match. #}
+                {% for logo in row %}
+                <div class="brand-logo-card" aria-hidden="true"><img src="{{ logo.logo.url }}" alt="" class="brand-logo-image"></div>
+                {% endfor %}
+              </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            {# Fallback: bundled default logos, used until the admin adds any. #}
             <div class="brand-marquee-row">
               <div class="brand-marquee-track">
                 <div class="brand-logo-card"><img src="{% static 'images/brands/brand-01.png' %}" alt="Haldiram's" class="brand-logo-image"></div>
@@ -347,6 +364,8 @@
                 <div class="brand-logo-card" aria-hidden="true"><img src="{% static 'images/brands/brand-12.png' %}" alt="" class="brand-logo-image"></div>
               </div>
             </div>
+
+            {% endif %}
 
             <p class="clients-more clients-more-animate">&amp; many more...</p>
           </div>

@@ -1,0 +1,24 @@
+{% extends "seo/base.html" %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<p class="lede">Existing rows with a matching path are updated; new paths are created.</p>
+
+<div class="card">
+  <p>Required CSV header row:</p>
+  <p><code>{{ columns }}</code></p>
+</div>
+
+<form class="panel-form card" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {% for field in form %}
+    <p>
+      {{ field.label_tag }}{{ field }}
+      {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+      {{ field.errors }}
+    </p>
+  {% endfor %}
+  <button class="btn" type="submit">Upload</button>
+  <a class="btn ghost" href="{% url back_url %}">Cancel</a>
+</form>
+{% endblock %}

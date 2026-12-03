@@ -1,0 +1,86 @@
+{% extends "seo/base.html" %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<h1>SEO Dashboard</h1>
+<p class="lede">Everything search engines see about glupac.in, in one place.</p>
+
+<div class="stats">
+  <div class="stat"><div class="value">{{ sitemap_count }}</div><div class="label">URLs in sitemap</div></div>
+  <div class="stat {% if coverage_missing %}warn{% else %}good{% endif %}">
+    <div class="value">{{ meta_pages }}</div><div class="label">Pages with meta</div>
+  </div>
+  <div class="stat {% if unresolved_issues %}warn{% endif %}">
+    <div class="value">{{ unresolved_issues }}</div><div class="label">Open 404s</div>
+  </div>
+  <div class="stat"><div class="value">{{ redirect_count }}</div><div class="label">Active redirects</div></div>
+  <div class="stat {% if noindex_count %}warn{% endif %}">
+    <div class="value">{{ noindex_count }}</div><div class="label">Noindex pages</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Setup status</h2>
+  <table>
+    <tbody>
+      <tr>
+        <td>Google Search Console verification</td>
+        <td>{% if global_settings.site_verification_token %}<span class="pill ok">Set</span>{% else %}<span class="pill bad">Not set</span>{% endif %}</td>
+      </tr>
+      <tr>
+        <td>Google Analytics (GA4)</td>
+        <td>{% if global_settings.ga_measurement_id %}<span class="pill ok">{{ global_settings.ga_measurement_id }}</span>{% else %}<span class="pill neutral">Not set</span>{% endif %}</td>
+      </tr>
+      <tr>
+        <td>Google Tag Manager</td>
+        <td>{% if global_settings.gtm_id %}<span class="pill ok">{{ global_settings.gtm_id }}</span>{% else %}<span class="pill neutral">Not set</span>{% endif %}</td>
+      </tr>
+      <tr>
+        <td>Canonical base URL</td>
+        <td>{% if global_settings.default_canonical_base %}<code>{{ global_settings.default_canonical_base }}</code>{% else %}<span class="pill bad">Not set</span>{% endif %}</td>
+      </tr>
+      <tr>
+        <td>Default share image (OG)</td>
+        <td>{% if global_settings.default_og_image %}<span class="pill ok">Uploaded</span>{% else %}<span class="pill bad">Missing</span>{% endif %}</td>
+      </tr>
+      <tr>
+        <td>robots.txt / sitemap.xml</td>
+        <td><a href="{% url 'seo:robots_txt' %}" target="_blank" rel="noopener">robots.txt ↗</a> · <a href="{% url 'seo:sitemap_xml' %}" target="_blank" rel="noopener">sitemap.xml ↗</a></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Issues found ({{ audit_issues|length }})</h2>
+  {% if audit_issues %}
+    <table>
+      <thead><tr><th style="width:38%">Page</th><th>What to fix</th></tr></thead>
+      <tbody>
+        {% for path, problem in audit_issues %}
+          <tr><td><code>{{ path }}</code></td><td>{{ problem }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty">No on-page issues detected. Nice.</p>
+  {% endif %}
+</div>
+
+{% if coverage_missing %}
+<div class="card">
+  <h2 style="margin-top:0">Live URLs with no SEO row ({{ coverage_missing|length }})</h2>
+  <p class="lede">These pages are served to visitors but fall back to site-wide defaults.</p>
+  <table>
+    <thead><tr><th>Path</th><th style="width:140px">Action</th></tr></thead>
+    <tbody>
+      {% for path in coverage_missing %}
+        <tr>
+          <td><code>{{ path }}</code></td>
+          <td><a class="btn secondary" href="{% url 'seo:page_meta_new' %}?path={{ path|urlencode }}">Add meta</a></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

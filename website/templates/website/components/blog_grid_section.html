@@ -1,0 +1,21 @@
+{# Post grid with an empty state. Expects `posts`; optional `animate`, `is_filtered`. #}
+{% if posts %}
+    <div class="blog-grid">
+        {% for post in posts %}
+            {% include "website/components/blog_card.html" with post=post animate=animate %}
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="blog-empty">
+        {% if is_filtered %}
+            <p class="blog-empty__title">No posts match that yet</p>
+            <p class="blog-empty__text">Try a different topic or clear the filters to see everything we have published.</p>
+        {% else %}
+            <p class="blog-empty__title">No posts published yet</p>
+            <p class="blog-empty__text">
+                Add posts under <strong>Blog posts</strong> in the Django admin, or run
+                <code>python manage.py seed_blog</code> to load a few sample articles.
+            </p>
+        {% endif %}
+    </div>
+{% endif %}

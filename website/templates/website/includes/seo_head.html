@@ -1,0 +1,70 @@
+{% load seo_extras %}
+{% comment %}
+Site-wide SEO head block, driven by the SEO panel (/seo/panel/).
+
+The <title> and <meta name="description"> stay in base.html because they fall
+back to each page's own {% block %}. Everything else is resolved here from
+seo.context_processors.seo_context.
+{% endcomment %}
+
+{# Canonical: panel override, else canonical base + path, else the requested URL. #}
+<link rel="canonical" href="{{ seo_canonical_url }}">
+
+{% if seo_robots %}<meta name="robots" content="{{ seo_robots }}">{% endif %}
+{% if seo_keywords %}<meta name="keywords" content="{{ seo_keywords }}">{% endif %}
+
+<meta property="og:site_name" content="{{ seo_global_settings.organization_name|default:'Gulpac' }}">
+<meta property="og:type" content="website">
+{% if seo_og_title %}<meta property="og:title" content="{{ seo_og_title }}">{% endif %}
+{% if seo_og_description %}<meta property="og:description" content="{{ seo_og_description }}">{% endif %}
+<meta property="og:url" content="{{ seo_canonical_url }}">
+{% if seo_og_image %}<meta property="og:image" content="{{ seo_og_image }}">{% endif %}
+
+<meta name="twitter:card" content="{% if seo_og_image %}summary_large_image{% else %}summary{% endif %}">
+{% if seo_global_settings.twitter_handle %}<meta name="twitter:site" content="@{{ seo_global_settings.twitter_handle }}">{% endif %}
+{% if seo_og_title %}<meta name="twitter:title" content="{{ seo_og_title }}">{% endif %}
+{% if seo_og_description %}<meta name="twitter:description" content="{{ seo_og_description }}">{% endif %}
+{% if seo_og_image %}<meta name="twitter:image" content="{{ seo_og_image }}">{% endif %}
+
+{% if seo_global_settings.theme_color %}<meta name="theme-color" content="{{ seo_global_settings.theme_color }}">{% endif %}
+
+{% if seo_global_settings.site_verification_token %}<meta name="google-site-verification" content="{{ seo_global_settings.site_verification_token }}">{% endif %}
+{% if seo_global_settings.bing_verification_token %}<meta name="msvalidate.01" content="{{ seo_global_settings.bing_verification_token }}">{% endif %}
+
+{% if seo_organization_schema %}
+<script type="application/ld+json">{{ seo_organization_schema|ld_json }}</script>
+{% endif %}
+{% if seo_page_meta.schema_json_ld %}
+<script type="application/ld+json">{{ seo_page_meta.schema_json_ld|safe }}</script>
+{% endif %}
+
+{% if seo_global_settings.gtm_id %}
+<script>
+  (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','{{ seo_global_settings.gtm_id }}');
+</script>
+{% endif %}
+{% if seo_global_settings.ga_measurement_id %}
+<script async src="https://www.googletagmanager.com/gtag/js?id={{ seo_global_settings.ga_measurement_id }}"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', '{{ seo_global_settings.ga_measurement_id }}');
+</script>
+{% endif %}
+{% if seo_global_settings.facebook_pixel_id %}
+<script>
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+  n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+  n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+  t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,
+  'script','https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init', '{{ seo_global_settings.facebook_pixel_id }}');fbq('track', 'PageView');
+</script>
+{% endif %}
+
+{{ seo_global_settings.header_scripts|safe }}

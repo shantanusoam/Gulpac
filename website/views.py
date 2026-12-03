@@ -1,7 +1,12 @@
+from django.core.paginator import Paginator
+from django.db.models import Count, F, Q
 from django.shortcuts import render, get_object_or_404, redirect
 from django.templatetags.static import static
 from django.contrib import messages
 from .models import (
+    BlogCategory,
+    BlogPost,
+    BlogTag,
     HeroSection,
     MissionVisionSection,
     CardGridSection,
@@ -14,7 +19,10 @@ from .models import (
     ProductCategory,
     Testimonial,
     Category,
+    ClientLogo,
 )
+
+BLOG_PAGE_SIZE = 9
 
 
 def build_hero_context(page_key, defaults):
@@ -289,6 +297,21 @@ def build_industry_grid_context(*, home_only=False):
     }
 
 
+def build_client_logo_rows(row_count=2):
+    """Split the active client logos across the Esteemed Clients marquee rows.
+
+    Returns an empty list when nothing is configured, which makes the template
+    fall back to the twelve bundled static logos.
+    """
+    logos = list(ClientLogo.objects.filter(is_active=True))
+    if not logos:
+        return []
+    # Ceiling division so the first row takes the extra logo on odd counts.
+    per_row = -(-len(logos) // row_count)
+    rows = [logos[index:index + per_row] for index in range(0, len(logos), per_row)]
+    return [row for row in rows if row]
+
+
 def build_machine_hero_context(machine):
     return {
         "page_key": f"solutions:{machine.slug}",
@@ -334,6 +357,7 @@ def home(request):
         "machines": machines,
         "testimonials": testimonials,
         "industries": industries,
+        "client_logo_rows": build_client_logo_rows(),
     })
 
 def about(request):
@@ -538,4 +562,155 @@ def solution_detail(request, slug):
         "contact_map": contact_map,
         "selected_interest": machine.model_number,
         "related_machines": related_machines,
+    })
+
+
+def build_blog_cta_context():
+    return build_cta_context("blog", "blog-cta", {
+        "heading_prefix": "HAVE A PACKAGING",
+        "heading_accent": "CHALLENGE?",
+        "description": (
+            "Our engineers are happy to talk through your line, your cartons, and your throughput "
+            "targets — no obligation."
+        ),
+        "background_image_url": static("images/about/section-cta-bg.png"),
+        "button_label": "Talk To An Engineer",
+        "button_url": "/contact/",
+    })
+
+
+def build_blog_filter_context(posts_qs):
+    """Category pills and tag chips, limited to the ones that actually have posts."""
+    published_filter = Q(posts__in=posts_qs)
+    categories = (
+        BlogCategory.objects.filter(is_active=True)
+        .annotate(post_count=Count("posts", filter=published_filter, distinct=True))
+        .filter(post_count__gt=0)
+    )
+    tags = (
+        BlogTag.objects.annotate(post_count=Count("posts", filter=published_filter, distinct=True))
+        .filter(post_count__gt=0)
+        .order_by("-post_count", "name")[:12]
+    )
+    return list(categories), list(tags)
+
+
+def build_page_links(paginator, page_obj):
+    """Numbered pagination entries with gaps, ready to render in a template."""
+    if paginator.num_pages <= 1:
+        return []
+    links = []
+    for number in paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1):
+        if number == paginator.ELLIPSIS:
+            links.append({"gap": True})
+        else:
+            links.append({"number": number, "is_current": number == page_obj.number})
+    return links
+
+
+def blog(request):
+    hero = build_hero_context("blog", {
+        "title_prefix": "THE GLUPAC",
+        "title_accent": "JOURNAL",
+        "description": (
+            "Field notes, machine deep-dives, and packaging know-how from the people who build the lines."
+        ),
+        "background_image_url": static("images/factory.png"),
+        "centered": True,
+        "light": True,
+        "show_back_link": False,
+    })
+
+    published_posts = BlogPost.objects.published()
+    posts = published_posts.with_related()
+
+    category_slug = request.GET.get("category", "").strip()
+    tag_slug = request.GET.get("tag", "").strip()
+    query = request.GET.get("q", "").strip()
+
+    active_category = None
+    if category_slug:
+        active_category = BlogCategory.objects.filter(slug=category_slug).first()
+        posts = posts.filter(category__slug=category_slug)
+
+    active_tag = None
+    if tag_slug:
+        active_tag = BlogTag.objects.filter(slug=tag_slug).first()
+        posts = posts.filter(tags__slug=tag_slug)
+
+    if query:
+        posts = posts.filter(
+            Q(title__icontains=query)
+            | Q(excerpt__icontains=query)
+            | Q(content__icontains=query)
+            | Q(tags__name__icontains=query)
+        )
+
+    posts = posts.distinct()
+
+    # Reason: the big highlight card only makes sense on the unfiltered first page.
+    is_browsing_all = not (category_slug or tag_slug or query)
+    featured_post = published_posts.with_related().filter(is_featured=True).first() if is_browsing_all else None
+    if featured_post:
+        posts = posts.exclude(pk=featured_post.pk)
+
+    paginator = Paginator(posts, BLOG_PAGE_SIZE)
+    page_obj = paginator.get_page(request.GET.get("page"))
+
+    # Query string carried across pagination links, minus the page number itself.
+    pagination_params = request.GET.copy()
+    pagination_params.pop("page", None)
+    pagination_query = pagination_params.urlencode()
+
+    categories, tags = build_blog_filter_context(published_posts)
+
+    return render(request, "website/blog.html", {
+        "hero": hero,
+        "page_obj": page_obj,
+        "posts": page_obj.object_list,
+        "featured_post": featured_post,
+        "categories": categories,
+        "tags": tags,
+        "active_category": active_category,
+        "active_category_slug": category_slug,
+        "active_tag": active_tag,
+        "active_tag_slug": tag_slug,
+        "search_query": query,
+        "is_filtered": not is_browsing_all,
+        "total_count": paginator.count,
+        "pagination_query": pagination_query,
+        "page_links": build_page_links(paginator, page_obj),
+        "cta_section": build_blog_cta_context(),
+    })
+
+
+def blog_detail(request, slug):
+    # Staff can open a draft straight from the admin's "View on site" button.
+    visible_posts = BlogPost.objects.all() if request.user.is_staff else BlogPost.objects.published()
+    post = get_object_or_404(visible_posts.with_related(), slug=slug)
+
+    # Reason: .update() bumps the counter without touching auto_now updated_at.
+    BlogPost.objects.filter(pk=post.pk).update(view_count=F("view_count") + 1)
+
+    related_posts = BlogPost.objects.published().with_related().exclude(pk=post.pk)
+    if post.category_id:
+        same_category = list(related_posts.filter(category_id=post.category_id)[:3])
+    else:
+        same_category = []
+    if len(same_category) < 3:
+        filler = related_posts.exclude(pk__in=[item.pk for item in same_category])
+        same_category.extend(filler[: 3 - len(same_category)])
+
+    previous_post = next_post = None
+    if post.published_at:
+        timeline = BlogPost.objects.published().exclude(pk=post.pk)
+        previous_post = timeline.filter(published_at__lt=post.published_at).order_by("-published_at").first()
+        next_post = timeline.filter(published_at__gt=post.published_at).order_by("published_at").first()
+
+    return render(request, "website/blog_detail.html", {
+        "post": post,
+        "related_posts": same_category,
+        "previous_post": previous_post,
+        "next_post": next_post,
+        "cta_section": build_blog_cta_context(),
     })

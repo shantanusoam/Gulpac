@@ -1,0 +1,162 @@
+{% load static %}<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <title>{% block page_title %}SEO Panel{% endblock %} — Gulpac</title>
+    <style>
+      :root {
+        --navy: #2d388c;
+        --green: #47a33d;
+        --ink: #1f2937;
+        --muted: #6b7280;
+        --line: #e5e7eb;
+        --bg: #f5f6fa;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, Arial, sans-serif;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      header.topbar {
+        background: var(--navy);
+        color: #fff;
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      header.topbar .brand { font-weight: 800; font-size: 16px; letter-spacing: .02em; }
+      header.topbar .brand span { color: var(--green); }
+      header.topbar a.exit { color: #c7d2fe; font-size: 13px; text-decoration: none; }
+      header.topbar a.exit:hover { color: #fff; text-decoration: underline; }
+      nav.tabs {
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+        padding: 0 24px;
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+      }
+      nav.tabs a {
+        padding: 12px 14px;
+        color: var(--muted);
+        text-decoration: none;
+        font-weight: 600;
+        white-space: nowrap;
+        border-bottom: 3px solid transparent;
+      }
+      nav.tabs a:hover { color: var(--navy); }
+      nav.tabs a.active { color: var(--navy); border-bottom-color: var(--green); }
+      main { max-width: 1100px; margin: 24px auto 64px; padding: 0 24px; }
+      h1 { font-size: 22px; margin: 0 0 4px; }
+      h2 { font-size: 16px; margin: 28px 0 10px; }
+      p.lede { color: var(--muted); margin: 0 0 20px; }
+      .card {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+      }
+      .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+      .stat { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--navy); border-radius: 8px; padding: 14px 16px; }
+      .stat .value { font-size: 24px; font-weight: 800; color: var(--navy); }
+      .stat .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+      .stat.warn { border-left-color: #d97706; }
+      .stat.warn .value { color: #d97706; }
+      .stat.good { border-left-color: var(--green); }
+      .stat.good .value { color: var(--green); }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      th { background: #fafbfc; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+      tbody tr:hover { background: #fafbff; }
+      code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+      .btn {
+        display: inline-block;
+        background: var(--navy);
+        color: #fff;
+        padding: 8px 14px;
+        border-radius: 6px;
+        text-decoration: none;
+        border: 0;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 13px;
+      }
+      .btn:hover { opacity: .92; }
+      .btn.secondary { background: #fff; color: var(--navy); border: 1px solid var(--navy); }
+      .btn.ghost { background: #fff; color: var(--muted); border: 1px solid var(--line); }
+      .btn.danger { background: #fff; color: #b91c1c; border: 1px solid #fecaca; }
+      .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+      form.panel-form p { margin: 0 0 14px; }
+      form.panel-form label { display: block; font-weight: 600; margin-bottom: 4px; }
+      form.panel-form input[type="text"],
+      form.panel-form input[type="url"],
+      form.panel-form input[type="number"],
+      form.panel-form input[type="file"],
+      form.panel-form textarea,
+      form.panel-form select {
+        width: 100%;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        font: inherit;
+        background: #fff;
+      }
+      form.panel-form textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+      form.panel-form input[type="checkbox"] { width: auto; margin-right: 6px; }
+      form.panel-form .helptext { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
+      form.panel-form ul.errorlist { margin: 4px 0; padding-left: 18px; color: #b91c1c; font-size: 12.5px; }
+      fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; margin: 0 0 18px; }
+      legend { font-weight: 700; color: var(--navy); padding: 0 6px; }
+      .messages { list-style: none; padding: 0; margin: 0 0 18px; }
+      .messages li { padding: 10px 14px; border-radius: 6px; margin-bottom: 8px; font-weight: 600; }
+      .messages li.success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+      .messages li.error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+      .messages li.info, .messages li.warning { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+      .pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; }
+      .pill.ok { background: #ecfdf5; color: #065f46; }
+      .pill.bad { background: #fef2f2; color: #991b1b; }
+      .pill.neutral { background: #f3f4f6; color: var(--muted); }
+      .empty { color: var(--muted); text-align: center; padding: 22px; }
+      .counter { font-size: 12px; color: var(--muted); }
+      .inline-form { display: inline; }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">Gul<span>pac</span> · SEO Panel</div>
+      <div>
+        <a class="exit" href="/" target="_blank" rel="noopener">View site ↗</a>
+        &nbsp;·&nbsp;
+        <a class="exit" href="/admin/">Django admin</a>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <a href="{% url 'seo:dashboard' %}" class="{% if active_tab == 'dashboard' %}active{% endif %}">Dashboard</a>
+      <a href="{% url 'seo:page_meta_list' %}" class="{% if active_tab == 'meta' %}active{% endif %}">Page meta</a>
+      <a href="{% url 'seo:settings' %}" class="{% if active_tab == 'settings' %}active{% endif %}">Global &amp; analytics</a>
+      <a href="{% url 'seo:technical' %}" class="{% if active_tab == 'technical' %}active{% endif %}">Technical</a>
+      <a href="{% url 'seo:redirect_list' %}" class="{% if active_tab == 'redirects' %}active{% endif %}">Redirects</a>
+      <a href="{% url 'seo:issues' %}" class="{% if active_tab == 'issues' %}active{% endif %}">404s &amp; issues</a>
+    </nav>
+
+    <main>
+      {% if messages %}
+        <ul class="messages">
+          {% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </body>
+</html>

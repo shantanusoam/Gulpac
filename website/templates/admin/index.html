@@ -75,6 +75,27 @@
           <td><a href="{% url 'admin:website_machine_changelist' %}">Products</a></td>
         </tr>
         <tr>
+          <th scope="row" rowspan="5">Blog</th>
+          <td>Hero</td>
+          <td><a href="{% url 'admin:website_herosection_changelist' %}?page_key__exact=blog">Hero Sections</a></td>
+        </tr>
+        <tr>
+          <td>Posts (cards &amp; article pages)</td>
+          <td><a href="{% url 'admin:website_blogpost_changelist' %}">Blog posts</a></td>
+        </tr>
+        <tr>
+          <td>Filter topics</td>
+          <td><a href="{% url 'admin:website_blogcategory_changelist' %}">Blog categories</a></td>
+        </tr>
+        <tr>
+          <td>Bylines</td>
+          <td><a href="{% url 'admin:website_blogauthor_changelist' %}">Blog authors</a> / <a href="{% url 'admin:website_blogtag_changelist' %}">Blog tags</a></td>
+        </tr>
+        <tr>
+          <td>Footer CTA</td>
+          <td><a href="{% url 'admin:website_ctasection_changelist' %}?page_key__exact=blog">CTA Sections</a></td>
+        </tr>
+        <tr>
           <th scope="row">Inbox</th>
           <td>Form submissions</td>
           <td><a href="{% url 'admin:website_contactinquiry_changelist' %}">Contact Inquiries</a></td>
@@ -83,6 +104,8 @@
     </table>
     <p class="help" style="margin-top: 1rem;">
       Use <strong>Industries</strong> to add or edit industry cards shown on the home page and industries page.
+      For the blog, start in <strong>Blog posts</strong> — a post goes live once its status is Published
+      and its publish date has passed.
     </p>
   </div>
 </div>

@@ -1,0 +1,40 @@
+{% extends "seo/base.html" %}
+{% block page_title %}Redirects{% endblock %}
+{% block content %}
+<h1>Redirects</h1>
+<p class="lede">Send old or broken URLs to a working page. Applied before the page is rendered.</p>
+
+<div class="actions">
+  <a class="btn" href="{% url 'seo:redirect_new' %}">Add redirect</a>
+  <a class="btn secondary" href="{% url 'seo:bulk_redirects' %}">Bulk upload CSV</a>
+  <a class="btn ghost" href="{% url 'seo:export_redirects' %}">Export CSV</a>
+</div>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr><th>From</th><th>To</th><th>Type</th><th>Active</th><th>Hits</th><th>Last hit</th><th style="width:130px">Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+        <tr>
+          <td><code>{{ item.source_path }}</code></td>
+          <td><code>{{ item.destination_url }}</code></td>
+          <td>{{ item.redirect_type }}</td>
+          <td>{% if item.is_active %}<span class="pill ok">Yes</span>{% else %}<span class="pill neutral">No</span>{% endif %}</td>
+          <td>{{ item.hit_count }}</td>
+          <td>{{ item.last_hit_at|default:"—" }}</td>
+          <td>
+            <a class="btn secondary" href="{% url 'seo:redirect_edit' item.pk %}">Edit</a>
+            <form class="inline-form" method="post" action="{% url 'seo:redirect_delete' item.pk %}" onsubmit="return confirm('Delete this redirect?')">
+              {% csrf_token %}<button class="btn danger" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty">No redirects configured.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

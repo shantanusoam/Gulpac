@@ -4,8 +4,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{% block title %}Gulpac{% endblock %}</title>
-    {% block meta_description %}{% endblock %}
+    {# SEO panel wins; otherwise each page's own block, then the global default. #}
+    <title>{% if seo_page_meta.meta_title %}{{ seo_page_meta.meta_title }}{% else %}{% block title %}Gulpac{% endblock %}{% endif %}</title>
+    {% if seo_page_meta.meta_description %}
+      <meta name="description" content="{{ seo_page_meta.meta_description }}">
+    {% else %}
+      {% block meta_description %}{% if seo_global_settings.default_meta_description %}<meta name="description" content="{{ seo_global_settings.default_meta_description }}">{% endif %}{% endblock %}
+    {% endif %}
+    {% include "website/includes/seo_head.html" %}
     <!-- Tailwind CSS compiled -->
     <link rel="stylesheet" href="{% static 'css/site.css' %}" />
     <!-- Fonts -->
@@ -1859,6 +1865,8 @@
         }
       }
     </style>
+    {# Per-page stylesheets and head tags, e.g. the blog's own CSS. #}
+    {% block extra_head %}{% endblock %}
   </head>
   <body class="bg-slate-50 text-slate-900 overflow-x-hidden min-h-screen flex flex-col" x-data="{ mobileMenuOpen: false }">
     
@@ -1882,6 +1890,7 @@
               <a href="{% url 'about' %}" class="site-header__link {% if request.resolver_match.url_name == 'about' %}site-header__link--active{% endif %}">About Us</a>
               <a href="{% url 'industries' %}" class="site-header__link {% if request.resolver_match.url_name == 'industries' %}site-header__link--active{% endif %}">Industries</a>
               <a href="{% url 'solutions' %}" class="site-header__link {% if request.resolver_match.url_name == 'solutions' or request.resolver_match.url_name == 'solution_detail' %}site-header__link--active{% endif %}">Solutions</a>
+              <a href="{% url 'blog' %}" class="site-header__link {% if request.resolver_match.url_name == 'blog' or request.resolver_match.url_name == 'blog_detail' %}site-header__link--active{% endif %}">Blog</a>
               <a href="{% url 'home' %}#videos" class="site-header__link">Videos</a>
             </nav>
 
@@ -1921,6 +1930,7 @@
           <a href="{% url 'about' %}" class="site-header__mobile-link {% if request.resolver_match.url_name == 'about' %}site-header__mobile-link--active{% endif %}">About Us</a>
           <a href="{% url 'industries' %}" class="site-header__mobile-link {% if request.resolver_match.url_name == 'industries' %}site-header__mobile-link--active{% endif %}">Industries</a>
           <a href="{% url 'solutions' %}" class="site-header__mobile-link {% if request.resolver_match.url_name == 'solutions' or request.resolver_match.url_name == 'solution_detail' %}site-header__mobile-link--active{% endif %}">Solutions</a>
+          <a href="{% url 'blog' %}" class="site-header__mobile-link {% if request.resolver_match.url_name == 'blog' or request.resolver_match.url_name == 'blog_detail' %}site-header__mobile-link--active{% endif %}">Blog</a>
           <a href="{% url 'home' %}#videos" class="site-header__mobile-link">Videos</a>
           <div class="pt-3">
             <a href="{% url 'contact' %}" class="site-header__cta w-full">
@@ -2042,6 +2052,7 @@
               :class="{ 'site-footer__links--open': companyOpen }"
             >
               <li><a href="{% url 'about' %}" class="site-footer__link">About Us</a></li>
+              <li><a href="{% url 'blog' %}" class="site-footer__link">Blog</a></li>
               <li><a href="{% url 'contact' %}" class="site-footer__link">Contact</a></li>
               <li><a href="#" class="site-footer__link">Download Brochure</a></li>
               <li><a href="https://wa.me/919717333206" target="_blank" rel="noopener noreferrer" class="site-footer__link">WhatsApp Us</a></li>
@@ -2142,5 +2153,7 @@
       })();
     </script>
     {% block scripts %}{% endblock %}
+    {# Editor-supplied snippets from the SEO panel. #}
+    {{ seo_global_settings.footer_scripts|safe }}
   </body>
 </html>

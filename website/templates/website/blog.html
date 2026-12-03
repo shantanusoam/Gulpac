@@ -1,0 +1,198 @@
+{% extends "website/base.html" %}
+{% load static %}
+{% block title %}
+    {% if active_category %}{{ active_category.name }} — Glupac Blog{% elif search_query %}Search “{{ search_query }}” — Glupac Blog{% else %}Blog — Packaging & Gluing Insights | Glupac{% endif %}
+{% endblock %}
+{% block meta_description %}
+    <meta name="description"
+          content="Field notes, machine deep-dives, and packaging know-how from the Glupac engineering team.">
+{% endblock %}
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'css/blog.css' %}">
+{% endblock %}
+{% block content %}
+    {% include "website/components/page_hero.html" with hero=hero %}
+    <section class="blog-shell">
+        <div class="blog-container">
+            <div class="blog-toolbar">
+                <form class="blog-search"
+                      action="{% url 'blog' %}"
+                      method="get"
+                      role="search">
+                    <i data-lucide="search" class="blog-search__icon" aria-hidden="true"></i>
+                    <label class="sr-only" for="blog-search-input">Search the blog</label>
+                    <input id="blog-search-input"
+                           class="blog-search__input"
+                           type="search"
+                           name="q"
+                           value="{{ search_query }}"
+                           placeholder="Search articles, machines, topics…">
+                    {% if active_category_slug %}<input type="hidden" name="category" value="{{ active_category_slug }}">{% endif %}
+                    {% if active_tag_slug %}<input type="hidden" name="tag" value="{{ active_tag_slug }}">{% endif %}
+                    <button class="blog-search__submit" type="submit">Search</button>
+                </form>
+                {% if categories %}
+                    <nav class="blog-filters" aria-label="Filter posts by category">
+                        <a href="{% url 'blog' %}"
+                           class="blog-filter{% if not active_category_slug and not active_tag_slug %} blog-filter--active{% endif %}">
+                            All Posts
+                        </a>
+                        {% for category in categories %}
+                            <a href="{% url 'blog' %}?category={{ category.slug }}"
+                               class="blog-filter{% if active_category_slug == category.slug %} blog-filter--active{% endif %}">
+                                {{ category.name }}
+                                <span class="blog-filter__count">{{ category.post_count }}</span>
+                            </a>
+                        {% endfor %}
+                    </nav>
+                {% endif %}
+            </div>
+            {% if is_filtered %}
+                <div class="blog-resultbar">
+                    <p class="blog-resultbar__text">
+                        {% if search_query %}
+                            <strong>{{ total_count }}</strong> result{{ total_count|pluralize }} for “<strong>{{ search_query }}</strong>”
+                        {% elif active_tag %}
+                            <strong>{{ total_count }}</strong> post{{ total_count|pluralize }} tagged “<strong>{{ active_tag.name }}</strong>”
+                        {% elif active_category %}
+                            <strong>{{ total_count }}</strong> post{{ total_count|pluralize }} in <strong>{{ active_category.name }}</strong>
+                            {% if active_category.description %}— {{ active_category.description }}{% endif %}
+                        {% else %}
+                            <strong>{{ total_count }}</strong> post{{ total_count|pluralize }}
+                        {% endif %}
+                    </p>
+                    <a href="{% url 'blog' %}" class="blog-resultbar__clear">
+                        <i data-lucide="x" aria-hidden="true"></i>
+                        Clear filters
+                    </a>
+                </div>
+            {% endif %}
+            {% if featured_post %}
+                <a href="{{ featured_post.get_absolute_url }}" class="blog-featured">
+                    <div class="blog-featured__media">
+                        <span class="blog-featured__flag">Featured</span>
+                        {% if featured_post.cover_image_url %}
+                            <img src="{{ featured_post.cover_image_url }}"
+                                 alt="{{ featured_post.cover_alt_text }}"
+                                 class="blog-featured__image"
+                                 width="900"
+                                 height="600">
+                        {% else %}
+                            <div class="blog-card__placeholder" aria-hidden="true">Glupac</div>
+                        {% endif %}
+                    </div>
+                    <div class="blog-featured__body">
+                        {% if featured_post.category %}
+                            <span class="blog-article__chip">{{ featured_post.category.name }}</span>
+                        {% endif %}
+                        <h2 class="blog-featured__title">{{ featured_post.title }}</h2>
+                        <p class="blog-featured__excerpt">{{ featured_post.excerpt_text }}</p>
+                        <div class="blog-card__meta blog-card__meta--bare">
+                            {% if featured_post.author %}
+                                <span class="blog-avatar" aria-hidden="true">
+                                    {% if featured_post.author.photo %}
+                                        <img src="{{ featured_post.author.photo.url }}"
+                                             alt=""
+                                             width="32"
+                                             height="32">
+                                    {% else %}
+                                        {{ featured_post.author.initials }}
+                                    {% endif %}
+                                </span>
+                                <span>{{ featured_post.author.name }}</span>
+                                <span class="blog-card__meta-dot" aria-hidden="true">•</span>
+                            {% endif %}
+                            <time datetime="{{ featured_post.published_at|default:featured_post.created_at|date:'c' }}">
+                                {{ featured_post.published_at|default:featured_post.created_at|date:"j M Y" }}
+                            </time>
+                            <span class="blog-card__meta-dot" aria-hidden="true">•</span>
+                            <span>{{ featured_post.reading_minutes }} min read</span>
+                        </div>
+                        <span class="blog-featured__more">
+                            Read the article
+                            <i data-lucide="arrow-right" aria-hidden="true"></i>
+                        </span>
+                    </div>
+                </a>
+            {% endif %}
+            {% include "website/components/blog_grid_section.html" with posts=posts animate=True is_filtered=is_filtered %}
+            {% if page_links %}
+                <nav class="blog-pagination" aria-label="Blog pagination">
+                    {% if page_obj.has_previous %}
+                        <a href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}"
+                           class="blog-pagination__link"
+                           rel="prev">
+                            <i data-lucide="chevron-left" aria-hidden="true"></i>
+                        </a>
+                    {% else %}
+                        <span class="blog-pagination__link blog-pagination__link--disabled"
+                              aria-hidden="true">
+                            <i data-lucide="chevron-left"></i>
+                        </span>
+                    {% endif %}
+                    {% for link in page_links %}
+                        {% if link.gap %}
+                            <span class="blog-pagination__gap" aria-hidden="true">…</span>
+                        {% else %}
+                            <a href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ link.number }}"
+                               class="blog-pagination__link{% if link.is_current %} blog-pagination__link--active{% endif %}"
+                               {% if link.is_current %}aria-current="page"{% endif %}>{{ link.number }}</a>
+                        {% endif %}
+                    {% endfor %}
+                    {% if page_obj.has_next %}
+                        <a href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}"
+                           class="blog-pagination__link"
+                           rel="next">
+                            <i data-lucide="chevron-right" aria-hidden="true"></i>
+                        </a>
+                    {% else %}
+                        <span class="blog-pagination__link blog-pagination__link--disabled"
+                              aria-hidden="true">
+                            <i data-lucide="chevron-right"></i>
+                        </span>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        </div>
+    </section>
+    {% include "website/components/cta_section.html" with cta_section=cta_section %}
+{% endblock %}
+{% block scripts %}
+    <script>
+    initGulpacAnimations(function(context) {
+      if (!context.gsapAvailable) {
+        return;
+      }
+
+      const animatedTargets = [".blog-toolbar", ".blog-featured", ".blog-card-animate"];
+
+      if (context.reducedMotion) {
+        clearGulpacAnimationProps(animatedTargets);
+        return;
+      }
+
+      gsap.fromTo(".blog-toolbar",
+        { autoAlpha: 0, y: 18 },
+        { autoAlpha: 1, y: 0, duration: 0.6, ease: "power2.out" }
+      );
+
+      if (document.querySelector(".blog-featured")) {
+        gsap.fromTo(".blog-featured",
+          { autoAlpha: 0, y: 32 },
+          {
+            autoAlpha: 1, y: 0, duration: 0.75, ease: "power3.out",
+            scrollTrigger: { trigger: ".blog-featured", start: "top 90%", once: true },
+          }
+        );
+      }
+
+      gsap.fromTo(".blog-card-animate",
+        { autoAlpha: 0, y: 44 },
+        {
+          autoAlpha: 1, y: 0, duration: 0.65, stagger: 0.08, ease: "power3.out",
+          scrollTrigger: { trigger: ".blog-grid", start: "top 88%", once: true },
+        }
+      );
+    });
+    </script>
+{% endblock %}
