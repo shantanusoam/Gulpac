@@ -10,3 +10,8 @@ staticfiles/
 *.egg-info/
 dist/
 .DS_Store
+
+# Django uploads and local tooling
+media/
+.impeccable/
+.serena/
